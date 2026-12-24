@@ -1,0 +1,57 @@
+/* What only the ports have; everything shared comes from @noah/ui. The red keys stand up from the slab and go
+   down when pressed, like the microphone's key: the one loud thing in the window. */
+html, body, #root { height: 100%; }
+#root { display: grid; grid-template-rows: auto 1fr; }
+.top { display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; }
+.top .ui-button { min-height: 44px; }
+.top .ui-button[data-square] { width: 44px; }
+.search { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; background: var(--field); border: 1px solid var(--stone-dark); border-radius: 12px; }
+.search:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search svg { flex: none; color: var(--ink-2); }
+.search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 16px; user-select: text; }
+.search input::placeholder { color: var(--ink-2); opacity: 1; }
+
+main { overflow-y: auto; scrollbar-gutter: stable both-edges; padding: 4px 10px 72px; display: grid; align-content: start; gap: 24px; }
+section { display: grid; gap: 8px; }
+section > header { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 4px; }
+section > header .ui-hint { flex: 1; }
+h2 { font-size: 18px; font-weight: 700; }
+.none { background: var(--panel); border-radius: 14px; padding: 26px 18px; text-align: center; color: var(--ink-2); }
+
+ul { display: grid; background: var(--panel); border-radius: 14px; }
+.holder { display: grid; grid-template-columns: 146px 1fr auto auto; align-items: center; gap: 4px 16px; padding: 12px 14px 14px; }
+.holder + .holder { border-top: 1px solid var(--line); }
+.holder[data-closing] > :not(.kill) { opacity: 0.45; }
+.holder .ui-ask { grid-column: 1 / -1; margin-top: 8px; }
+
+.ports { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.port { position: relative; padding: 0; border: 0; border-radius: 6px; background: none; font-size: 21px; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.port svg { position: absolute; top: 3px; left: calc(100% - 1px); opacity: 0; }
+button.port { cursor: pointer; }
+button.port:hover { color: var(--accent); }
+button.port:is(:hover, :focus-visible) svg { opacity: 1; color: inherit; }
+
+.about { min-width: 0; }
+h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+h3 small { font-size: 13.5px; font-weight: 400; color: var(--ink-2); }
+.lan { display: inline-flex; color: var(--ink-2); }
+.about p { font-size: 13.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facts { display: grid; justify-items: end; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+.kill { padding: 0 0 5px; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.kill span { display: grid; place-items: center; min-width: 68px; height: 36px; padding: 0 12px; border-radius: 12px; color: #fff; font-weight: 600; background: var(--cut); box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 5px 0 var(--cut-side); transition: transform 90ms ease-out, box-shadow 90ms ease-out; }
+.kill:hover:not(:disabled) span { background: color-mix(in oklab, var(--cut) 90%, #fff); }
+.kill:is(:active, :disabled, [aria-expanded="true"]) span { transform: translateY(4px); box-shadow: inset 0 2px 0 rgb(0 0 0 / 14%), 0 1px 0 var(--cut-side); }
+.kill:disabled { cursor: default; }
+
+.version { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.closed { position: fixed; inset: auto 0 18px; margin: auto; width: fit-content; max-width: calc(100% - 40px); padding: 9px 18px; border-radius: 99px; color: #fff; background: var(--live-side); opacity: 0; transform: translateY(8px); transition: opacity 140ms, transform 140ms; pointer-events: none; }
+.closed[data-shown] { opacity: 1; transform: none; }
+
+@media (max-width: 560px) {
+  .holder { grid-template-columns: 1fr auto; }
+  .ports { max-width: none; }
+  .facts { display: none; }
+  .about { grid-column: 1; grid-row: 2; }
+  .kill { grid-column: 2; grid-row: 1 / span 2; }
+}
