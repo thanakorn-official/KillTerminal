@@ -16,7 +16,7 @@ section { display: grid; gap: 8px; }
 section > header { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 4px; }
 section > header .ui-hint { flex: 1; }
 h2 { font-size: 18px; font-weight: 700; }
-.none { background: var(--panel); border-radius: 14px; padding: 26px 18px; text-align: center; color: var(--ink-2); }
+.none { background: var(--panel); border-radius: 14px; padding: 26px 18px; display: grid; justify-items: center; gap: 8px; text-align: center; color: var(--ink-2); }
 
 ul { display: grid; background: var(--panel); border-radius: 14px; }
 .holder { display: grid; grid-template-columns: 146px 1fr auto auto; align-items: center; gap: 4px 16px; padding: 12px 14px 14px; }

@@ -1,5 +1,5 @@
 /** One window: every open port as a key that is up while the port is open and goes down when it is closed. */
-import { Actions, Ask, Button, Choice, Hint, IconButton, Panel, Problem as Wrong, Switch } from "@noah/ui";
+import { Actions, Ask, Button, Choice, Credit, Hint, IconButton, Moai, Panel, Problem as Wrong, Switch } from "@noah/ui";
 import { ChevronDown, ChevronUp, ExternalLink, Search, Settings2, Wifi } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, onSelfUpdate, type Group, type Holder, type Overview, type Problem, type SelfUpdate, type Settings, type Who } from "./api";
@@ -48,11 +48,10 @@ const Row = memo(function Row({ holder, t, asking, closing, onAsk, onClose }: Ro
         </button>
       )}
       {asking && !closing && (
-        <Ask danger text={starterName ? t("askStarter", { starter: starterName, name: shown }) : t("ask", { name: shown })}>
+        <Ask danger text={starterName ? t("askStarter", { starter: starterName, name: shown }) : t("ask", { name: shown })} close={{ name: t("dismiss"), run: () => onAsk(null) }}>
           {/* The one that started it goes first; what it started goes with it. */}
-          <Button autoFocus kind="danger" onClick={() => onClose(starter ? [starter, holder] : [holder])}>{t(starter ? "yesBoth" : "yes")}</Button>
+          <Button kind="danger" onClick={() => onClose(starter ? [starter, holder] : [holder])}>{t(starter ? "yesBoth" : "yes")}</Button>
           {starter && <Button onClick={() => onClose([holder])}>{t("yesOne", { name: shown })}</Button>}
-          <Button onClick={() => onAsk(null)}>{t("cancel")}</Button>
         </Ask>
       )}
     </li>
@@ -66,15 +65,18 @@ function selfText(self: SelfUpdate, t: T): string {
   return t(`self.${self.step}`);
 }
 
-function Options({ overview, self, t, change }: { overview: Overview; self: SelfUpdate; t: T; change: (part: Partial<Settings>) => void }) {
+function Options({ overview, self, t, change, start }: { overview: Overview; self: SelfUpdate; t: T; change: (part: Partial<Settings>) => void; start: (on: boolean) => void }) {
   return (
     <Panel>
+      <Switch label={t("keepRunning")} on={overview.settings.keepRunning} onChange={(keepRunning) => change({ keepRunning })} />
+      <Switch label={t("startWithWindows")} on={overview.startWithWindows} onChange={start} />
       <Switch label={t("autoUpdate")} on={overview.settings.autoUpdate} onChange={(autoUpdate) => change({ autoUpdate })} />
       <Choice label={t("language")} value={overview.settings.language} options={[["th", "ไทย"], ["en", "English"]]} onPick={(language) => change({ language })} />
       <div className="version">
         <Hint role="status">{t("version", { version: overview.version })} {selfText(self, t)}</Hint>
         <Button disabled={self.step === "checking" || self.step === "downloading"} onClick={() => void api.checkUpdate()}>{t("check")}</Button>
       </div>
+      <Credit />
     </Panel>
   );
 }
@@ -164,7 +166,11 @@ export function App() {
     const settings = { ...overview.settings, ...part };
     void api.saveSettings(settings).then(() => setOverview({ ...overview, settings }), (problem: Problem) => setSaid({ problem }));
   };
+  const start = (on: boolean) => {
+    void api.setStartWithWindows(on).then(() => setOverview({ ...overview, startWithWindows: on }), (problem: Problem) => setSaid({ problem }));
+  };
 
+  const hush = { name: t("dismiss"), run: () => setSaid(null) };
   const section = (group: Group) => {
     const rows = found.filter((holder) => holder.group === group);
     const folded = group === "system" && !systemOpen && !query;
@@ -178,12 +184,11 @@ export function App() {
           {group === "work" && rows.length > 1 && <Button aria-expanded={asking === "all"} onClick={() => setAsking(asking === "all" ? null : "all")}>{t("closeAll")}</Button>}
         </header>
         {group === "work" && asking === "all" && rows.length > 1 && (
-          <Ask danger text={t("askAll", { count: rows.length })}>
-            <Button autoFocus kind="danger" onClick={() => void close(rows, rows.flatMap((row) => row.ports))}>{t("closeAll")}</Button>
-            <Button onClick={() => setAsking(null)}>{t("cancel")}</Button>
+          <Ask danger text={t("askAll", { count: rows.length })} close={{ name: t("dismiss"), run: () => setAsking(null) }}>
+            <Button kind="danger" onClick={() => void close(rows, rows.flatMap((row) => row.ports))}>{t("closeAll")}</Button>
           </Ask>
         )}
-        {rows.length === 0 && <p className="none">{t("noWork")}</p>}
+        {rows.length === 0 && <div className="none"><Moai of="killterminal" size={104} state="ghost" /><p>{t("noWork")}</p></div>}
         {!folded && <ul>{rows.map((holder) => (
           <Row key={keyOf(holder)} holder={holder} t={t} asking={asking === keyOf(holder)} closing={closing.has(keyOf(holder))} onAsk={setAsking} onClose={closeOne} />
         ))}</ul>}
@@ -194,6 +199,7 @@ export function App() {
   return (
     <>
       <div className="top">
+        <Moai of="killterminal" size={46} />
         <label className="search">
           <Search size={18} aria-hidden="true" />
           <input ref={search} type="search" autoFocus spellCheck={false} aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -202,9 +208,9 @@ export function App() {
         <IconButton icon={Settings2} name={t("settings")} aria-pressed={options} onClick={() => setOptions(!options)} />
       </div>
       <main>
-        {options && <Options overview={overview} self={self} t={t} change={change} />}
-        {said && "problem" in said && <Wrong>{problemText(language, said.problem)}</Wrong>}
-        {said && "back" in said && <Wrong>{t("back", { ports: said.back })}</Wrong>}
+        {options && <Options overview={overview} self={self} t={t} change={change} start={start} />}
+        {said && "problem" in said && <Wrong close={hush}>{problemText(language, said.problem)}</Wrong>}
+        {said && "back" in said && <Wrong close={hush}>{t("back", { ports: said.back })}</Wrong>}
         {GROUPS.map(section)}
         {found.length === 0 && query && <p className="none">{t("noMatch", { query })}</p>}
       </main>
