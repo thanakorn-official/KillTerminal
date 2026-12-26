@@ -32,7 +32,7 @@ const Row = memo(function Row({ holder, t, asking, closing, onAsk, onClose }: Ro
   const starterName = starter && (starter.name === shown ? `${starter.name} ${starter.pid}` : starter.name);
   const mine = group !== "system";
   return (
-    <li className="holder" data-closing={closing ? "" : undefined}>
+    <li className="holder" data-group={group} data-closing={closing ? "" : undefined}>
       <span className="ports">
         {ports.map((port) => mine ? (
           <button key={port} type="button" className="port" title={t("browse", { port })} aria-label={t("browse", { port })} onClick={() => void api.browse(port)}>
@@ -68,9 +68,9 @@ function selfText(self: SelfUpdate, t: T): string {
   return t(`self.${self.step}`);
 }
 
-function Options({ overview, self, t, change, start }: { overview: Overview; self: SelfUpdate; t: T; change: (part: Partial<Settings>) => void; start: (on: boolean) => void }) {
+function Options({ overview, self, t, change, start, close }: { overview: Overview; self: SelfUpdate; t: T; change: (part: Partial<Settings>) => void; start: (on: boolean) => void; close: () => void }) {
   return (
-    <Panel>
+    <Panel title={t("settings")} close={{ name: t("closeSettings"), run: close }}>
       <Switch label={t("keepRunning")} on={overview.settings.keepRunning} onChange={(keepRunning) => change({ keepRunning })} />
       <Switch label={t("startWithWindows")} on={overview.startWithWindows} onChange={start} />
       <Switch label={t("autoUpdate")} on={overview.settings.autoUpdate} onChange={(autoUpdate) => change({ autoUpdate })} />
@@ -79,7 +79,7 @@ function Options({ overview, self, t, change, start }: { overview: Overview; sel
         <Hint role="status">{t("version", { version: overview.version })} {selfText(self, t)}</Hint>
         <Button disabled={self.step === "checking" || self.step === "downloading"} onClick={() => void api.checkUpdate()}>{t("check")}</Button>
       </div>
-      <About of="killterminal" name="NOAH KillTerminal" version={overview.version} language={overview.settings.language} licence={licence} parts={parts} />
+      <About of="killterminal" name="KillTerminal" language={overview.settings.language} licence={licence} parts={parts} />
     </Panel>
   );
 }
@@ -203,19 +203,20 @@ export function App() {
     <>
       <div className="top">
         <Mark of="killterminal" size={46} />
+        <h1>KillTerminal</h1>
         <label className="search">
           <Search size={18} aria-hidden="true" />
-          <input ref={search} type="search" autoFocus spellCheck={false} aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input ref={search} type="search" autoFocus spellCheck={false} aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => { setQuery(event.target.value); setOptions(false); }} />
         </label>
         {(self.step === "available" || self.step === "ready") && <Actions><Button kind="primary" onClick={() => void api.installUpdate()}>{t("update", { version: self.version })}</Button></Actions>}
         <IconButton icon={Settings2} name={t("settings")} aria-pressed={options} onClick={() => setOptions(!options)} />
       </div>
       <main>
-        {options && <Options overview={overview} self={self} t={t} change={change} start={start} />}
+        {options && <Options overview={overview} self={self} t={t} change={change} start={start} close={() => setOptions(false)} />}
         {said && "problem" in said && <Wrong close={hush}>{problemText(language, said.problem)}</Wrong>}
         {said && "back" in said && <Wrong close={hush}>{t("back", { ports: said.back })}</Wrong>}
-        {GROUPS.map(section)}
-        {found.length === 0 && query && <p className="none">{t("noMatch", { query })}</p>}
+        {!options && GROUPS.map(section)}
+        {!options && found.length === 0 && query && <p className="none">{t("noMatch", { query })}</p>}
       </main>
       <p className="closed" role="status" data-shown={said && "closed" in said ? "" : undefined}>{said && "closed" in said ? t("closed", { ports: said.closed }) : ""}</p>
     </>

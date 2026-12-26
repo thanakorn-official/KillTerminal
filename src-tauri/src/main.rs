@@ -200,6 +200,7 @@ fn show_window(app: &AppHandle) {
                 .title("KillTerminal")
                 .inner_size(780.0, 720.0)
                 .min_inner_size(440.0, 480.0)
+                .zoom_hotkeys_enabled(true)
                 .center()
                 .build()
         });
