@@ -1,10 +1,13 @@
 /** One window: every open port as a key that is up while the port is open and goes down when it is closed. */
-import { Actions, Ask, Button, Choice, Credit, Hint, IconButton, Moai, Panel, Problem as Wrong, Switch } from "@noah/ui";
+import { About, Actions, Ask, Button, Choice, Hint, IconButton, Mark, Moai, Panel, Problem as Wrong, Switch } from "@noah/ui";
 import { ChevronDown, ChevronUp, ExternalLink, Search, Settings2, Wifi } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, onSelfUpdate, type Group, type Holder, type Overview, type Problem, type SelfUpdate, type Settings, type Who } from "./api";
 import { age, keyOf, matches, merge, shortFolder } from "./holders";
 import { GROUPS, problemText, translator, type T } from "./i18n";
+import licence from "../LICENSE?raw";
+
+const parts = () => import("../THIRD_PARTY_NOTICES.txt?raw").then((file) => file.default);
 
 /** How often the list is read again while the window is in view. */
 const EVERY = 1500;
@@ -76,7 +79,7 @@ function Options({ overview, self, t, change, start }: { overview: Overview; sel
         <Hint role="status">{t("version", { version: overview.version })} {selfText(self, t)}</Hint>
         <Button disabled={self.step === "checking" || self.step === "downloading"} onClick={() => void api.checkUpdate()}>{t("check")}</Button>
       </div>
-      <Credit />
+      <About of="killterminal" name="NOAH KillTerminal" version={overview.version} language={overview.settings.language} licence={licence} parts={parts} />
     </Panel>
   );
 }
@@ -199,7 +202,7 @@ export function App() {
   return (
     <>
       <div className="top">
-        <Moai of="killterminal" size={46} />
+        <Mark of="killterminal" size={46} />
         <label className="search">
           <Search size={18} aria-hidden="true" />
           <input ref={search} type="search" autoFocus spellCheck={false} aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => setQuery(event.target.value)} />
