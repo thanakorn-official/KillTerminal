@@ -7,6 +7,7 @@ mod table;
 
 use noah_kit::badge::{self, Bar, Mood};
 use noah_kit::selfupdate::{self, After, SelfUpdate, State};
+use noah_kit::together::{self, Order};
 use noah_kit::{HIDDEN_ARG, autostart, card, files};
 use ports::{Group, Holder, Ports, Problem};
 use serde::{Deserialize, Serialize};
@@ -179,6 +180,7 @@ fn show_in_tray(app: &AppHandle, holders: &[Holder]) {
         _ => badge::draw("99", Mood::Plain, Bar::None),
     };
     let _ = tray.set_icon(Some(icon));
+    together::say(&text);
     let _ = tray.set_tooltip(Some(text));
     *said = now;
 }
@@ -262,9 +264,13 @@ fn watch(app: &AppHandle) {
 
 fn main() {
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            show_window(app)
-        }))
+        .plugin(tauri_plugin_single_instance::init(
+            |app, args, _| match together::order(&args) {
+                Order::Window => show_window(app),
+                Order::Card(icon) => card::toggle(app, icon),
+                Order::Quit => quit(app),
+            },
+        ))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(SelfUpdate::default())
         .invoke_handler(tauri::generate_handler![
@@ -292,6 +298,7 @@ fn main() {
                 said: Mutex::default(),
             });
             tray(app, language)?;
+            together::follow(app, TRAY, "killterminal");
             let handle = app.clone();
             std::thread::spawn(move || watch(&handle));
             let hidden = std::env::args().any(|arg| arg == HIDDEN_ARG);
