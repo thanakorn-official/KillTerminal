@@ -690,7 +690,7 @@ License: MIT
 Source: https://github.com/mbrubeck/rust-debug-unreachable
 LICENSE-MIT: text 101
 
---- noah-kit 0.8.1
+--- noah-kit 0.12.0
 License: MIT
 The package ships no license file; its license is the one named above.
 
@@ -1665,7 +1665,7 @@ Source: https://github.com/dtolnay/zmij
 LICENSE-MIT: text 3
 
 ==============================================================================
-npm packages in KillTerminal's window (9)
+npm packages in KillTerminal's window (10)
 ==============================================================================
 
 --- csstype 3.2.4
@@ -1683,7 +1683,7 @@ License: ISC
 Source: https://lucide.dev
 LICENSE: text 195
 
---- @noah/ui 0.7.0
+--- @noah/ui 0.8.0
 License: MIT
 LICENSE: text 196
 NOTICE.txt: text 197
@@ -1712,6 +1712,11 @@ LICENSE-MIT: text 153
 --- @types/react 19.3.4
 License: MIT
 Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react
+LICENSE: text 183
+
+--- @types/react-dom 19.3.0
+License: MIT
+Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom
 LICENSE: text 183
 
 ==============================================================================

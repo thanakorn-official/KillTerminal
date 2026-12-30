@@ -16,7 +16,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 /// Windows starts the program under this name. Only what people see lost its "NOAH", so that copies from
 /// before 1.1.0 keep what they have.
@@ -186,24 +186,10 @@ fn show_in_tray(app: &AppHandle, holders: &[Holder]) {
 }
 
 fn show_window(app: &AppHandle) {
-    let app = app.clone();
-    // Not on the thread that handles events: making a webview there would wait for itself.
-    tauri::async_runtime::spawn(async move {
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.unminimize();
-            let _ = window.show();
-            let _ = window.set_focus();
-            return;
-        }
-        let _ = window::open(|| {
-            WebviewWindowBuilder::new(&app, "main", WebviewUrl::default())
-                .title("KillTerminal")
-                .inner_size(780.0, 720.0)
-                .min_inner_size(440.0, 480.0)
-                .zoom_hotkeys_enabled(true)
-                .center()
-                .build()
-        });
+    window::show(app, None, |window| {
+        (window.title("KillTerminal"))
+            .inner_size(780.0, 720.0)
+            .min_inner_size(360.0, 480.0)
     });
 }
 
@@ -315,6 +301,7 @@ fn main() {
             if card::on_window_event(window, event) {
                 return;
             }
+            window::on_window_event(window, event, || None);
             if let WindowEvent::Destroyed = event {
                 let app = window.app_handle();
                 if !lock(&app.state::<Panel>().settings).keep_running {

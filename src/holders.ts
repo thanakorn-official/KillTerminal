@@ -18,6 +18,9 @@ export function age(seconds: number, t: T): string {
   return t("days", { n: Math.floor(seconds / 86_400) });
 }
 
+/** How long it has been open, where nothing beside it says what the time is. */
+export const since = (seconds: number, t: T) => seconds < 60 ? t("now") : t("since", { age: age(seconds, t) });
+
 /** The end of a folder, which says more than its start. */
 export function shortFolder(folder: string): string {
   const parts = folder.split("\\");

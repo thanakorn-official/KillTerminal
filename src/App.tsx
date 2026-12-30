@@ -1,10 +1,10 @@
-/** One window: every open port as a key that is up while the port is open and goes down when it is closed. */
-import { About, Actions, Ask, Button, Choice, Hint, IconButton, Mark, Moai, Panel, Problem as Wrong, Switch } from "@noah/ui";
-import { ChevronDown, ChevronUp, ExternalLink, Search, Settings2, Wifi } from "lucide-react";
+/** One window: every open port, with a key that is up while the port is open and goes down when it is closed. */
+import { Ask, Box, Button, Empty, Frame, IconButton, Moai, Page, Problem as Wrong, SearchField, Section, Settings, Switch, Toasts, useToasts, type SelfUpdate } from "@noah/ui";
+import { ChevronDown, ChevronUp, ExternalLink, Settings2, Wifi } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, onSelfUpdate, type Group, type Holder, type Overview, type Problem, type SelfUpdate, type Settings, type Who } from "./api";
-import { age, keyOf, matches, merge, shortFolder } from "./holders";
-import { GROUPS, problemText, translator, type T } from "./i18n";
+import { api, onSelfUpdate, type Group, type Holder, type Overview, type Problem, type Settings as Set, type Who } from "./api";
+import { keyOf, matches, merge, shortFolder, since } from "./holders";
+import { problemText, translator, type T } from "./i18n";
 import licence from "../LICENSE?raw";
 
 const parts = () => import("../THIRD_PARTY_NOTICES.txt?raw").then((file) => file.default);
@@ -36,15 +36,16 @@ const Row = memo(function Row({ holder, t, asking, closing, onAsk, onClose }: Ro
       <span className="ports">
         {ports.map((port) => mine ? (
           <button key={port} type="button" className="port" title={t("browse", { port })} aria-label={t("browse", { port })} onClick={() => void api.browse(port)}>
-            {port}<ExternalLink size={12} aria-hidden="true" />
+            {port}<ExternalLink size={13} aria-hidden="true" />
           </button>
         ) : <span key={port} className="port">{port}</span>)}
       </span>
       <div className="about">
-        <h3>{shown}{tool && <small>{name}</small>}{holder.reachable && mine && <span className="lan" title={t("reachable")}><Wifi size={14} aria-label={t("reachable")} /></span>}</h3>
+        <p className="name">{shown}{tool && <small>{name}</small>}</p>
         {folder && <p title={folder}>{shortFolder(folder)}</p>}
+        {holder.reachable && mine && <p className="lan"><Wifi size={14} aria-hidden="true" />{t("reachable")}</p>}
       </div>
-      {holder.started > 0 && <p className="facts"><span>{age(holder.seconds, t)}</span><span>{holder.megabytes} MB</span></p>}
+      {holder.started > 0 && <p className="facts"><span>{since(holder.seconds, t)}</span><span>{holder.megabytes} MB</span></p>}
       {mine && (
         <button type="button" className="kill" aria-label={t("closePort", { ports: ports.join(", "), name: shown })} aria-expanded={asking} disabled={closing} onClick={() => onAsk(asking ? null : keyOf(holder))}>
           <span>{t(closing ? "closing" : "close")}</span>
@@ -61,29 +62,6 @@ const Row = memo(function Row({ holder, t, asking, closing, onAsk, onClose }: Ro
   );
 });
 
-function selfText(self: SelfUpdate, t: T): string {
-  if (self.step === "failed") return t(`self.${self.reason}`);
-  if (self.step === "downloading") return t("self.downloading", { percent: self.percent });
-  if (self.step === "available" || self.step === "ready") return "";
-  return t(`self.${self.step}`);
-}
-
-function Options({ overview, self, t, change, start, close }: { overview: Overview; self: SelfUpdate; t: T; change: (part: Partial<Settings>) => void; start: (on: boolean) => void; close: () => void }) {
-  return (
-    <Panel title={t("settings")} close={{ name: t("closeSettings"), run: close }}>
-      <Switch label={t("keepRunning")} on={overview.settings.keepRunning} onChange={(keepRunning) => change({ keepRunning })} />
-      <Switch label={t("startWithWindows")} on={overview.startWithWindows} onChange={start} />
-      <Switch label={t("autoUpdate")} on={overview.settings.autoUpdate} onChange={(autoUpdate) => change({ autoUpdate })} />
-      <Choice label={t("language")} value={overview.settings.language} options={[["th", "ไทย"], ["en", "English"]]} onPick={(language) => change({ language })} />
-      <div className="version">
-        <Hint role="status">{t("version", { version: overview.version })} {selfText(self, t)}</Hint>
-        <Button disabled={self.step === "checking" || self.step === "downloading"} onClick={() => void api.checkUpdate()}>{t("check")}</Button>
-      </div>
-      <About of="killterminal" name="KillTerminal" language={overview.settings.language} licence={licence} parts={parts} />
-    </Panel>
-  );
-}
-
 export function App() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [self, setSelf] = useState<SelfUpdate>({ step: "idle" });
@@ -91,8 +69,9 @@ export function App() {
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const [closing, setClosing] = useState<ReadonlySet<string>>(new Set());
-  const [said, setSaid] = useState<{ problem: Problem } | { closed: string } | { back: string } | null>(null);
-  const [options, setOptions] = useState(false);
+  const [said, setSaid] = useState<{ problem: Problem } | { back: string } | null>(null);
+  const { toasts, say, drop } = useToasts();
+  const [setting, setSetting] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
 
@@ -131,16 +110,11 @@ export function App() {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (event.key === "f" && event.ctrlKey) { event.preventDefault(); search.current?.select(); }
-      if (event.key === "Escape") { setAsking(null); setOptions(false); }
+      if (event.key === "Escape") setAsking(null);
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
   }, []);
-  useEffect(() => {
-    if (!said || !("closed" in said)) return;
-    const timer = window.setTimeout(() => setSaid(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [said]);
 
   const close = useCallback(async (targets: Who[], ports: number[], mayReturn = false) => {
     const keys = targets.map(keyOf);
@@ -153,8 +127,10 @@ export function App() {
     const now = await look().catch(() => []);
     const back = ports.filter((port) => now.some((holder) => holder.ports.includes(port)));
     setClosing((now) => new Set([...now].filter((key) => !keys.includes(key))));
-    setSaid(problem ? { problem } : back.length > 0 ? { back: back.join(", ") } : { closed: ports.join(", ") });
-  }, [look]);
+    if (problem) setSaid({ problem });
+    else if (back.length > 0) setSaid({ back: back.join(", ") });
+    else say({ text: t(ports.length === 1 ? "closed" : "closedMany", { ports: ports.join(", ") }) });
+  }, [look, say, t]);
   const portsOf = useRef<readonly Holder[]>([]);
   portsOf.current = holders ?? [];
   const closeOne = useCallback((targets: Who[]) => {
@@ -164,61 +140,67 @@ export function App() {
   }, [close]);
 
   if (!overview || !holders) return null;
-  const found = holders.filter((holder) => matches(holder, query));
-  const change = (part: Partial<Settings>) => {
-    const settings = { ...overview.settings, ...part };
-    void api.saveSettings(settings).then(() => setOverview({ ...overview, settings }), (problem: Problem) => setSaid({ problem }));
+  const { settings } = overview;
+  const change = (part: Partial<Set>) => {
+    const next = { ...settings, ...part };
+    void api.saveSettings(next).then(() => setOverview({ ...overview, settings: next }), (problem: Problem) => setSaid({ problem }));
   };
   const start = (on: boolean) => {
     void api.setStartWithWindows(on).then(() => setOverview({ ...overview, startWithWindows: on }), (problem: Problem) => setSaid({ problem }));
   };
 
-  const hush = { name: t("dismiss"), run: () => setSaid(null) };
-  const section = (group: Group) => {
-    const rows = found.filter((holder) => holder.group === group);
-    const folded = group === "system" && !systemOpen && !query;
-    if (rows.length === 0 && (group !== "work" || query)) return null;
-    return (
-      <section key={group} aria-labelledby={group}>
-        <header>
-          <h2 id={group}>{t(group)}</h2>
-          <Hint>{group === "work" ? t("workHint") : group === "system" ? t("systemHint") : ""}</Hint>
-          {group === "system" && !query && <Button icon={folded ? ChevronDown : ChevronUp} aria-label={t("system")} aria-expanded={!folded} onClick={() => setSystemOpen(folded)}>{rows.length}</Button>}
-          {group === "work" && rows.length > 1 && <Button aria-expanded={asking === "all"} onClick={() => setAsking(asking === "all" ? null : "all")}>{t("closeAll")}</Button>}
-        </header>
-        {group === "work" && asking === "all" && rows.length > 1 && (
-          <Ask danger text={t("askAll", { count: rows.length })} close={{ name: t("dismiss"), run: () => setAsking(null) }}>
-            <Button kind="danger" onClick={() => void close(rows, rows.flatMap((row) => row.ports))}>{t("closeAll")}</Button>
-          </Ask>
-        )}
-        {rows.length === 0 && <div className="none"><Moai of="killterminal" size={104} state="ghost" /><p>{t("noWork")}</p></div>}
-        {!folded && <ul>{rows.map((holder) => (
-          <Row key={keyOf(holder)} holder={holder} t={t} asking={asking === keyOf(holder)} closing={closing.has(keyOf(holder))} onAsk={setAsking} onClose={closeOne} />
-        ))}</ul>}
-      </section>
-    );
-  };
+  const found = holders.filter((holder) => matches(holder, query));
+  const of = (group: Group) => found.filter((holder) => holder.group === group);
+  const rows = (group: Group) => (
+    <Box label={t(group)}>{of(group).map((holder) => (
+      <Row key={keyOf(holder)} holder={holder} t={t} asking={asking === keyOf(holder)} closing={closing.has(keyOf(holder))} onAsk={setAsking} onClose={closeOne} />
+    ))}</Box>
+  );
+  const others = (
+    <>
+      {of("app").length > 0 && <Section title={t("app")}>{rows("app")}</Section>}
+      {of("system").length > 0 && (
+        <Section title={t("system")} hint={t("systemHint")} actions={!query && (
+          <Button icon={systemOpen ? ChevronUp : ChevronDown} aria-expanded={systemOpen} onClick={() => setSystemOpen(!systemOpen)}>{systemOpen ? t("fold") : t("unfold", { count: of("system").length })}</Button>
+        )}>{(systemOpen || query) && rows("system")}</Section>
+      )}
+    </>
+  );
+  const work = of("work");
+  const ports = work.flatMap((holder) => holder.ports);
 
   return (
-    <>
-      <div className="top">
-        <Mark of="killterminal" size={46} />
-        <h1>KillTerminal</h1>
-        <label className="search">
-          <Search size={18} aria-hidden="true" />
-          <input ref={search} type="search" autoFocus spellCheck={false} aria-label={t("search")} placeholder={t("search")} value={query} onChange={(event) => { setQuery(event.target.value); setOptions(false); }} />
-        </label>
-        {(self.step === "available" || self.step === "ready") && <Actions><Button kind="primary" onClick={() => void api.installUpdate()}>{t("update", { version: self.version })}</Button></Actions>}
-        <IconButton icon={Settings2} name={t("settings")} aria-pressed={options} onClick={() => setOptions(!options)} />
-      </div>
-      <main>
-        {options && <Options overview={overview} self={self} t={t} change={change} start={start} close={() => setOptions(false)} />}
-        {said && "problem" in said && <Wrong close={hush}>{problemText(language, said.problem)}</Wrong>}
-        {said && "back" in said && <Wrong close={hush}>{t("back", { ports: said.back })}</Wrong>}
-        {!options && GROUPS.map(section)}
-        {!options && found.length === 0 && query && <p className="none">{t("noMatch", { query })}</p>}
-      </main>
-      <p className="closed" role="status" data-shown={said && "closed" in said ? "" : undefined}>{said && "closed" in said ? t("closed", { ports: said.closed }) : ""}</p>
-    </>
+    <Frame of="killterminal" name="KillTerminal" at={setting ? "settings" : query ? "found" : "ports"} top={<>
+      <SearchField ref={search} autoFocus label={t("search")} value={query} onChange={(text) => { setQuery(text); setAsking(null); setSetting(false); }} />
+      {(self.step === "available" || self.step === "ready") && <Button kind="primary" onClick={() => void api.installUpdate()}>{t("update", { version: self.version })}</Button>}
+      <IconButton icon={Settings2} name={t("settings")} aria-pressed={setting} onClick={() => setSetting(!setting)} />
+    </>}>
+      {said && <Wrong close={{ name: t("dismiss"), run: () => setSaid(null) }}>{"problem" in said ? problemText(language, said.problem) : t("back", { ports: said.back })}</Wrong>}
+      {setting ? (
+        <Settings of="killterminal" name="KillTerminal" version={overview.version} language={language} onLanguage={(language) => change({ language })}
+          start={{ on: overview.startWithWindows, onChange: start }}
+          work={<Switch label={t("keepRunning")} hint={t("keepHint")} on={settings.keepRunning} onChange={(keepRunning) => change({ keepRunning })} />}
+          update={self} auto={settings.autoUpdate} onAuto={(autoUpdate) => change({ autoUpdate })} onCheck={() => void api.checkUpdate()} onInstall={() => void api.installUpdate()}
+          licence={licence} parts={parts} onClose={() => setSetting(false)} />
+      ) : query ? (
+        <Page title={found.length === 0 ? t("noMatch", { query }) : t(found.length === 1 ? "foundOne" : "found", { count: found.length })}>
+          {found.length === 0 && <Empty picture={<Moai of="killterminal" size={112} state="ghost" />}><Button onClick={() => { setQuery(""); search.current?.focus(); }}>{t("all")}</Button></Empty>}
+          {work.length > 0 && <Section title={t("work")}>{rows("work")}</Section>}
+          {others}
+        </Page>
+      ) : (
+        <Page title={t(ports.length === 0 ? "free" : ports.length === 1 ? "heldOne" : "held", { count: ports.length })} lead={ports.length > 0 && t("workHint")}
+          actions={work.length > 1 && <Button aria-expanded={asking === "all"} onClick={() => setAsking(asking === "all" ? null : "all")}>{t("closeAll")}</Button>}>
+          {asking === "all" && work.length > 1 && (
+            <Ask danger text={t("askAll", { count: work.length })} close={{ name: t("dismiss"), run: () => setAsking(null) }}>
+              <Button kind="danger" onClick={() => void close(work, ports)}>{t("closeAll")}</Button>
+            </Ask>
+          )}
+          {work.length > 0 ? rows("work") : <Empty picture={<Moai of="killterminal" size={112} />} text={t("freeHint")} />}
+          {others}
+        </Page>
+      )}
+      <Toasts toasts={toasts} closeName={t("dismissNote")} onDrop={drop} />
+    </Frame>
   );
 }
