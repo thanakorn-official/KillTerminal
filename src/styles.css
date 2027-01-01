@@ -1,5 +1,5 @@
 /* What only the ports have; everything shared comes from @noah/ui. The red keys stand up from the page and go down
-   when pressed, like the microphone's key: the one loud thing in the window. */
+   when pressed, like the microphone's key. */
 html, body, #root { height: 100%; }
 .ui-main > .ui-problem { margin: var(--s-4) var(--s-4) 0; }
 
@@ -8,10 +8,11 @@ html, body, #root { height: 100%; }
 .holder > .ui-ask { grid-column: 1 / -1; margin-block: var(--s-2) var(--s-1); }
 
 .ports { display: flex; flex-wrap: wrap; gap: 0 var(--s-3); }
-.port { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; font-size: var(--t-xl); font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.port { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; font: 800 var(--t-xl)/1.35 var(--font-display); }
 .port svg { color: var(--ink-3); }
 button.port { cursor: pointer; }
-button.port:hover, button.port:hover svg { color: var(--accent); }
+button.port:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+button.port:hover svg { color: var(--ink); }
 
 .about { min-width: 0; }
 .about .name { font-size: var(--t-md); font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
@@ -21,15 +22,15 @@ button.port:hover, button.port:hover svg { color: var(--accent); }
 .lan svg { flex: none; }
 .facts { display: grid; justify-items: end; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
-.kill { padding: 0 0 5px; border: 0; border-radius: 12px; background: none; cursor: pointer; }
-.kill span { display: grid; place-items: center; min-width: 68px; height: var(--h-control); padding: 0 var(--s-3); border-radius: 12px; color: #fff; font-weight: 600; background: var(--cut); box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 5px 0 var(--cut-side); transition: transform var(--quick) ease-out, box-shadow var(--quick) ease-out; }
-.kill:hover:not(:disabled) span { background: color-mix(in oklab, var(--cut) 90%, #000); }
-.kill:is(:active, :disabled, [aria-expanded="true"]) span { transform: translateY(4px); box-shadow: inset 0 2px 0 rgb(0 0 0 / 14%), 0 1px 0 var(--cut-side); }
+.kill { padding: 0 0 5px; border: 0; border-radius: var(--r-control); background: none; cursor: pointer; }
+.kill span { display: grid; place-items: center; min-width: 68px; height: var(--h-control); padding: 3px var(--s-3) 0; border-radius: var(--r-control); color: #fff; font-weight: 700; background: linear-gradient(color-mix(in oklab, var(--cut) 74%, #fff) 0 4px, var(--cut) 4px); box-shadow: 0 5px 0 var(--cut-side); transition: transform var(--quick) ease-out, box-shadow var(--quick) ease-out; }
+.kill:hover:not(:disabled) span { background: linear-gradient(color-mix(in oklab, var(--cut) 64%, #fff) 0 4px, color-mix(in oklab, var(--cut) 90%, #000) 4px); }
+.kill:is(:active, :disabled, [aria-expanded="true"]) span { transform: translateY(4px); box-shadow: 0 1px 0 var(--cut-side); }
 .kill:disabled { cursor: default; }
 /* Red stands for one's own work, which is what gets stuck. The others are seldom meant to go. */
-[data-group="app"] .kill span { color: var(--ink); background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-2), 0 4px 0 var(--line-2); }
-[data-group="app"] .kill:hover:not(:disabled) span { background: var(--hover); }
-[data-group="app"] .kill:is(:active, :disabled, [aria-expanded="true"]) span { box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 0 var(--line-2); }
+[data-group="app"] .kill span { color: var(--ink); background: linear-gradient(light-dark(#fff, #5b6068) 0 4px, light-dark(#e3e6e9, #464a51) 4px); box-shadow: 0 5px 0 var(--ledge-front); }
+[data-group="app"] .kill:hover:not(:disabled) span { background: linear-gradient(light-dark(#fff, #6a7079) 0 4px, light-dark(#d5d9dd, #535861) 4px); }
+[data-group="app"] .kill:is(:active, :disabled, [aria-expanded="true"]) span { box-shadow: 0 1px 0 var(--ledge-front); }
 
 @container page (max-width: 560px) {
   .holder { grid-template-columns: minmax(0, 1fr) auto; }

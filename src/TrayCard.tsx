@@ -1,5 +1,6 @@
 /** The card beside the tray: the ports the user's own work has left open, and a switch for each. */
 import { Button, Card, Problem as Wrong } from "@noah/ui";
+import { killterminal } from "@noah/ui/statues/killterminal";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Holder, type Overview, type Problem } from "./api";
 import { age, keyOf } from "./holders";
@@ -41,7 +42,7 @@ export function TrayCard() {
   };
 
   return (
-    <Card of="killterminal" title={ports ? t("open", { count: ports }) : t("none")} text={ports ? t("workHint") : t("noWork")} onFit={api.fitCard} onClose={api.closeCard}>
+    <Card of={killterminal} title={ports ? t("open", { count: ports }) : t("none")} text={ports ? t("workHint") : t("noWork")} onFit={api.fitCard} onClose={api.closeCard}>
       {problem && <Wrong>{problemText(language, problem)}</Wrong>}
       {ports > 0 && (
         <ul className="ui-rows">

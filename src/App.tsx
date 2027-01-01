@@ -1,6 +1,7 @@
 /** One window: every open port, with a key that is up while the port is open and goes down when it is closed. */
 import { Ask, Box, Button, Empty, Frame, IconButton, Moai, Page, Problem as Wrong, SearchField, Section, Settings, Switch, Toasts, useToasts, type SelfUpdate } from "@noah/ui";
-import { ChevronDown, ChevronUp, ExternalLink, Settings2, Wifi } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, Settings2, Wifi } from "@noah/ui/signs";
+import { killterminal } from "@noah/ui/statues/killterminal";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, onSelfUpdate, type Group, type Holder, type Overview, type Problem, type Settings as Set, type Who } from "./api";
 import { keyOf, matches, merge, shortFolder, since } from "./holders";
@@ -170,33 +171,33 @@ export function App() {
   const ports = work.flatMap((holder) => holder.ports);
 
   return (
-    <Frame of="killterminal" name="KillTerminal" at={setting ? "settings" : query ? "found" : "ports"} top={<>
+    <Frame of={killterminal} name="KillTerminal" at={setting ? "settings" : query ? "found" : "ports"} top={<>
       <SearchField ref={search} autoFocus label={t("search")} value={query} onChange={(text) => { setQuery(text); setAsking(null); setSetting(false); }} />
       {(self.step === "available" || self.step === "ready") && <Button kind="primary" onClick={() => void api.installUpdate()}>{t("update", { version: self.version })}</Button>}
       <IconButton icon={Settings2} name={t("settings")} aria-pressed={setting} onClick={() => setSetting(!setting)} />
     </>}>
       {said && <Wrong close={{ name: t("dismiss"), run: () => setSaid(null) }}>{"problem" in said ? problemText(language, said.problem) : t("back", { ports: said.back })}</Wrong>}
       {setting ? (
-        <Settings of="killterminal" name="KillTerminal" version={overview.version} language={language} onLanguage={(language) => change({ language })}
+        <Settings of={killterminal} name="KillTerminal" version={overview.version} language={language} onLanguage={(language) => change({ language })}
           start={{ on: overview.startWithWindows, onChange: start }}
           work={<Switch label={t("keepRunning")} hint={t("keepHint")} on={settings.keepRunning} onChange={(keepRunning) => change({ keepRunning })} />}
           update={self} auto={settings.autoUpdate} onAuto={(autoUpdate) => change({ autoUpdate })} onCheck={() => void api.checkUpdate()} onInstall={() => void api.installUpdate()}
           licence={licence} parts={parts} onClose={() => setSetting(false)} />
       ) : query ? (
         <Page title={found.length === 0 ? t("noMatch", { query }) : t(found.length === 1 ? "foundOne" : "found", { count: found.length })}>
-          {found.length === 0 && <Empty picture={<Moai of="killterminal" size={112} state="ghost" />}><Button onClick={() => { setQuery(""); search.current?.focus(); }}>{t("all")}</Button></Empty>}
+          {found.length === 0 && <Empty picture={<Moai of={killterminal} size={132} state="ghost" />}><Button onClick={() => { setQuery(""); search.current?.focus(); }}>{t("all")}</Button></Empty>}
           {work.length > 0 && <Section title={t("work")}>{rows("work")}</Section>}
           {others}
         </Page>
       ) : (
-        <Page title={t(ports.length === 0 ? "free" : ports.length === 1 ? "heldOne" : "held", { count: ports.length })} lead={ports.length > 0 && t("workHint")}
+        <Page title={t(ports.length === 0 ? "free" : ports.length === 1 ? "heldOne" : "held", { count: ports.length })} lead={ports.length > 0 && t("workHint")} picture={ports.length > 0 && asking !== "all" && <Moai of={killterminal} unit={44} />}
           actions={work.length > 1 && <Button aria-expanded={asking === "all"} onClick={() => setAsking(asking === "all" ? null : "all")}>{t("closeAll")}</Button>}>
           {asking === "all" && work.length > 1 && (
             <Ask danger text={t("askAll", { count: work.length })} close={{ name: t("dismiss"), run: () => setAsking(null) }}>
               <Button kind="danger" onClick={() => void close(work, ports)}>{t("closeAll")}</Button>
             </Ask>
           )}
-          {work.length > 0 ? rows("work") : <Empty picture={<Moai of="killterminal" size={112} />} text={t("freeHint")} />}
+          {work.length > 0 ? rows("work") : <Empty picture={<Moai of={killterminal} size={148} />} text={t("freeHint")} />}
           {others}
         </Page>
       )}
